@@ -104,9 +104,14 @@ jobs:
         INDEX_URL: >-
           ${{ needs.verify.outputs.final == 'true' && 'https://pypi.org/simple/'
           || 'https://test.pypi.org/simple/' }}
-      run: >-
-        pip download "pysandboxes==$VERSION" --no-deps --no-cache-dir --only-binary :all: --index-url "$INDEX_URL"
-        --dest dist/
+      run: |
+        for attempt in $(seq 1 30); do
+          pip download "pysandboxes==$VERSION" --no-deps --no-cache-dir --only-binary :all: \
+            --index-url "$INDEX_URL" --dest dist/ && exit 0
+          sleep 20
+        done
+        echo "::error::pysandboxes==$VERSION is not visible on $INDEX_URL after 30 attempts"
+        exit 1
 
     # A fresh checkout's mtimes would make .make-dist rerun uv build, which deletes the wheel.
     - name: Build the eight images from the published wheel
